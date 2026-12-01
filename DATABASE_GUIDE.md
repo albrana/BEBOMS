@@ -1,0 +1,175 @@
+# BEBOMS Database Guide
+
+## 1. Database Overview
+
+BEBOMS uses an Oracle relational database. Its data model supports multiple wholesale businesses (clients) within a shared database.
+
+The development schema is `FBDEV`. Production uses `FINCHBERRY`.
+
+Most client-owned business records contain a `CLIENT_ID` identifying the tenant to which the record belongs.
+
+Oracle Virtual Private Database (VPD) and application logic provide client data isolation.
+
+## 2. Core Business Tables
+
+### Clients and Customers
+
+| Table | Purpose |
+|---|---|
+| CLIENTS | Identifies the wholesale businesses using BEBOMS |
+| CUSTOMERS | Stores each client's wholesale customers |
+| CUSTOMER_CONTACT | Stores customer contact-management information |
+
+Important relationships:
+
+- `CUSTOMERS.CLIENT_ID` references `CLIENTS.CLIENT_ID`.
+- `CUSTOMER_CONTACT.CUSTOMER_ID` references `CUSTOMERS.CUSTOMER_ID`.
+
+### Orders and Order Items
+
+| Table | Purpose |
+|---|---|
+| ORDERS | Stores order header information |
+| ORDER_ITEMS | Stores the individual products and quantities associated with an order |
+| MY_ORDER | Staging/selection table used during order processing |
+
+Important relationships:
+
+- `ORDERS.CUSTOMER_ID` references `CUSTOMERS.CUSTOMER_ID`.
+- `ORDERS.CLIENT_ID` references `CLIENTS.CLIENT_ID`.
+- `ORDER_ITEMS.ORDER_ID` references `ORDERS.ORDER_ID`.
+- `ORDER_ITEMS.PRODUCT_ID` references `PRODUCTS.PRODUCT_ID`.
+- `ORDER_ITEMS.CLIENT_ID` references `CLIENTS.CLIENT_ID`.
+
+An order has one order header and can have multiple order items.
+
+**Invoices:** There is no separate `INVOICES` table. Invoices are generated from `ORDERS` and their associated `ORDER_ITEMS` records.
+
+### Products and Product Structure
+
+| Table | Purpose |
+|---|---|
+| PRODUCTS | Stores product information |
+| PRODUCT_ITEMS | Defines relationships between products and other products |
+| PRODUCT_LINE | Defines product lines |
+| CLIENT_CATEGORIES | Defines client-specific product categories |
+| PRICING_TIERS | Stores pricing-tier information |
+
+Important relationships:
+
+- `PRODUCTS.CLIENT_ID` references `CLIENTS.CLIENT_ID`.
+- `PRODUCT_ITEMS` links products to other products.
+- `PRODUCTS.CLIENT_CATEGORY_ID` references `CLIENT_CATEGORIES.CLIENT_CATEGORY_ID`.
+- `PRODUCTS.PRODUCT_LINE_ID` references `PRODUCT_LINE.PRODUCT_LINE_ID`.
+
+### Materials and Purchasing
+
+| Table | Purpose |
+|---|---|
+| MATERIALS | Stores raw-material information |
+| PRODUCT_MATERIALS | Links products to the materials used to make them |
+| VENDOR_MATERIALS | Associates materials with vendors and purchasing information |
+| UOM | Stores units of measure |
+| UOM_CONVERSION | Supports unit-of-measure conversions |
+| PURCHASE_ORDER | Stores purchase-order headers |
+| PO_ITEMS | Stores purchase-order line items |
+
+Important relationships:
+
+- `PRODUCT_MATERIALS` links `PRODUCTS` and `MATERIALS`.
+- `VENDOR_MATERIALS.MATERIAL_ID` references `MATERIALS.MATERIAL_ID`.
+- `VENDOR_MATERIALS.MANUFACTURER_ID` references `MANUFACTURER.MANUFACTURER_ID`.
+- `VENDOR_MATERIALS.UOM_ID` references `UOM.UOM_ID`.
+- `VENDOR_MATERIALS.CLIENT_ID` references `CLIENTS.CLIENT_ID`.
+- `PO_ITEMS` references `VENDOR_MATERIALS`.
+
+`MATERIALS.BASE_UOM_ID` identifies the material's base unit of measure. A foreign-key constraint for this column has not yet been confirmed.
+
+### Vendors
+
+The physical database table is named `MANUFACTURER`, but its business meaning is **VENDOR**.
+
+Important terminology:
+
+- Use "vendor" in business explanations, documentation, and user-facing descriptions.
+- Preserve actual Oracle object and column names in SQL, PL/SQL, DDL, and metadata references.
+- `MANUFACTURER_ID` represents a vendor identifier.
+- Vendor records are not necessarily limited to companies that manufacture products.
+
+`VENDOR_MATERIALS` associates vendors with the materials they supply.
+
+`MANUF_PRODUCTS` is intended to be renamed `VENDOR_PRODUCTS`. Its structure is intentionally excluded from the current investigation.
+
+## 3. Sales Representatives and Commissions
+
+| Table | Purpose |
+|---|---|
+| SALES_REPS | Stores sales representative information |
+| SALES_REP_GROUP | Stores sales representative groups |
+| COMM_PAYMENTS | Stores commission payment information |
+| PAYMENT_METHODS | Stores available payment methods |
+
+Orders can reference sales representatives, sales representative groups, payment methods, and commission payments.
+
+## 4. Important Database Views
+
+BEBOMS uses views to present joined and calculated business information.
+
+| View | Purpose |
+|---|---|
+| CUSTOMERS_VW | Customer information |
+| ORDERS_VW | Order information |
+| ORDER_ITEMS_VW | Order-item information |
+| PRODUCTS_VW | Product information |
+| CUSTOMER_CONTACT_VW | Customer contact information |
+| COMM_ORDERS_VW | Commission and order reporting |
+| PURCHASE_ORDERS_VW | Purchase-order reporting |
+| PO_ITEMS_VW | Purchase-order item reporting |
+| MATERIALS_SUMMARY | Materials summary |
+| MATERIAL_COST_VW | Material costing |
+| SUPPLY_CHAIN_ESTIMATE_VW | Supply-chain estimates and projections |
+| PRODUCT_INVENTORY_HISTORY_VW | Product inventory history |
+| ORDER_PRODUCTION_VW | Order production information |
+| PRODUCT_PROFIT | Product profitability |
+| REORDER_RATE | Product reorder information |
+| SALES_REP_PRODUCTS_SOLD | Products sold by sales representative |
+
+Other views may exist. Investigate the actual view definition when a task depends on its calculations or joins.
+
+## 5. Important PL/SQL Packages
+
+| Package | Known Purpose |
+|---|---|
+| ORDER_PKG | Order processing, reorders, backorders, order totals, commission statements, and invoice-related operations |
+| SUPPLY_CHAIN_CALC_PKG | Supply-chain calculations, projections, purchase-order data, and inventory updates |
+| INVENTORY_PKG | Inventory operations, including `UPDATE_INVENTORY` |
+| FB_CTX_PKG | Resolves client identity and establishes or clears database session context |
+| COMPONENT_AUTHORIZATION_PKG | Handles component-level authorization |
+| SHIPHERO_GRAPHQL_API | ShipHero product and order integration |
+| SHIPHERO_API | ShipHero vendor and product integration |
+
+Package internals have not all been examined. Confirm the actual implementation before changing package behavior.
+
+## 6. Database Investigation Guidelines
+
+When investigating or modifying the database:
+
+1. Use the actual database metadata to confirm columns, constraints, indexes, and relationships.
+2. Do not assume that similarly named columns have identical business meanings.
+3. Inspect view definitions when report calculations or joins matter.
+4. Inspect package specifications and bodies when business logic matters.
+5. Consider `CLIENT_ID` and tenant isolation when working with client-owned data.
+6. Do not assume that foreign-key constraints enforce matching client ownership across related records.
+7. Preserve existing Oracle object names unless a deliberate database change is approved.
+
+### Read-only investigation
+
+When database changes are not intended, use metadata inspection rather than SQL execution tools that may create audit entries.
+
+Do not execute DDL or DML during a metadata-only investigation.
+
+## 7. Documentation Status
+
+This guide is an initial map of the confirmed database structure, not a complete schema reference.
+
+Additional tables, columns, constraints, and business rules should be documented as they become relevant to actual development tasks.
