@@ -173,3 +173,49 @@ Do not execute DDL or DML during a metadata-only investigation.
 This guide is an initial map of the confirmed database structure, not a complete schema reference.
 
 Additional tables, columns, constraints, and business rules should be documented as they become relevant to actual development tasks.
+
+## Confirmed Primary and Foreign Keys
+
+The following constraints were verified directly against the FBDEV development schema using database metadata inspection.
+
+### Primary Keys
+
+| Table | Constraint | Column |
+|---|---|---|
+| CUSTOMERS | CUSTOMERS_PK | CUSTOMER_ID |
+| ORDERS | ORDER_PK | ORDER_ID |
+| ORDER_ITEMS | ORDER_ITEMS_PK | ORDER_ITEM_ID |
+| PRODUCTS | PRODUCTS_PK | PRODUCT_ID |
+
+### Foreign Keys
+
+| Child Table | Constraint | Foreign Key | Referenced Table | Referenced Column |
+|---|---|---|---|---|
+| ORDERS | ORDERS_CUSTOMER_FK | CUSTOMER_ID | CUSTOMERS | CUSTOMER_ID |
+| ORDER_ITEMS | ORDER_ITEMS_FK | ORDER_ID | ORDERS | ORDER_ID |
+| ORDER_ITEMS | ORDER_ITEMS_PRODUCT_FK | PRODUCT_ID | PRODUCTS | PRODUCT_ID |
+
+### Confirmed Cardinality
+
+- One CUSTOMER can have many ORDERS.
+- Each ORDER belongs to a CUSTOMER.
+- One ORDER can have many ORDER_ITEMS.
+- Each ORDER_ITEM belongs to an ORDER.
+- One PRODUCT can appear in many ORDER_ITEMS.
+- Each ORDER_ITEM references a PRODUCT.
+
+### Additional Constraint
+
+`ORDER_ITEMS_UK` is a unique constraint on:
+
+- ORDER_ID
+- PRODUCT_ID
+- DAMAGED_ITEM_IND
+
+This permits the same product to appear as separate order-item records when the damaged-item indicator differs, while preventing duplicate combinations of those three values.
+
+### Documentation Notes
+
+- These constraints and relationships were verified in the FBDEV schema.
+- Do not assume that foreign keys enforce matching CLIENT_ID values between related records. Tenant isolation is handled through the application's VPD and related security mechanisms.
+- Invoices are generated from ORDERS and ORDER_ITEMS. There is no INVOICES table.
