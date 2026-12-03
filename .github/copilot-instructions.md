@@ -121,3 +121,17 @@ Do not overcomplicate solutions. BEBOMS is intended to be a practical, intuitive
 - Do not silently change documented business rules.
 - Do not commit credentials, tokens, passwords, or other secrets.
 - Do not commit or push changes without the developer's approval.
+
+
+## 11. Database Connection and Safety Rules
+
+For all BEBOMS database investigations:
+
+- Use the saved SQLcl connection `Revion_FBDEV_Apex5` for development database access.
+- Before using database metadata tools, establish the connection using the SQLcl Connect tool if necessary.
+- Avoid unnecessary reconnections when the connection is already active.
+- Never use Run SQL for metadata-only investigations.
+- Prefer Schema Information and other schema metadata tools for inspecting database objects.
+- SQLcl INFO and DDL commands may be used to inspect object definitions, but do not execute generated DDL.
+- Do not execute SQL statements, modify database objects, or change database data without the user's explicit authorization.
+- Never connect to production or use production credentials unless explicitly authorized.
