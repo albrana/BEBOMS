@@ -189,11 +189,25 @@ The following constraints were verified directly against the FBDEV development s
 
 ### Foreign Keys
 
+The `CUSTOMER_CONTACT` row is an inbound foreign key owned by `CUSTOMER_CONTACT`, not by `CUSTOMERS`.
+
 | Child Table | Constraint | Foreign Key | Referenced Table | Referenced Column |
 |---|---|---|---|---|
+| CUSTOMERS | CUST_CLIENT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
+| CUSTOMERS | SALES_REP_ID_FK | SALES_REP_ID | SALES_REPS | SALES_REP_ID |
+| CUSTOMERS | SALES_REP_GROUP_FK | SALES_REP_GROUP_ID | SALES_REP_GROUP | SALES_REP_GROUP_ID |
+| CUSTOMER_CONTACT | SYS_C001560132 | CUSTOMER_ID | CUSTOMERS | CUSTOMER_ID |
+| ORDERS | CLIENT_ORDERS_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
 | ORDERS | ORDERS_CUSTOMER_FK | CUSTOMER_ID | CUSTOMERS | CUSTOMER_ID |
+| ORDERS | ORDER_SALES_REP_FK | SALES_REP_ID | SALES_REPS | SALES_REP_ID |
+| ORDERS | ORDER_SRG_FK | SALES_REP_GROUP_ID | SALES_REP_GROUP | SALES_REP_GROUP_ID |
+| ORDERS | ORDER_PAYMENT_METHOD_FK | PAYMENT_METHOD_ID | PAYMENT_METHODS | PAYMENT_METHOD_ID |
+| ORDERS | COMM_PAYMENT_FK | COMM_PAYMENT_ID | COMM_PAYMENTS | COMM_PAYMENT_ID |
+| ORDER_ITEMS | OI_CLIENT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
 | ORDER_ITEMS | ORDER_ITEMS_FK | ORDER_ID | ORDERS | ORDER_ID |
 | ORDER_ITEMS | ORDER_ITEMS_PRODUCT_FK | PRODUCT_ID | PRODUCTS | PRODUCT_ID |
+
+`CLIENT_ID` foreign keys reference `CLIENTS`, but do not enforce matching tenant ownership across related business rows. Tenant isolation is handled by the application's VPD and security context.
 
 ### Confirmed Cardinality
 
