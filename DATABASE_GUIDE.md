@@ -98,7 +98,7 @@ Important terminology:
 
 `VENDOR_MATERIALS` associates vendors with the materials they supply.
 
-`MANUF_PRODUCTS` is intended to be renamed `VENDOR_PRODUCTS`. Its structure is intentionally excluded from the current investigation.
+The actual Oracle table is `MANUF_PRODUCTS`; it should have been named `VENDOR_PRODUCTS`, which is the intended business name. `VENDOR_PRODUCTS` is not a separate/current table. The structure of `MANUF_PRODUCTS` is intentionally excluded from this guide.
 
 ## 3. Sales Representatives and Commissions
 
@@ -243,6 +243,89 @@ The following constraints were verified directly against the FBDEV development s
 | COUNTRY_CODE | `VARCHAR2(3 CHAR)` |
 | ACTIVE_IND | `VARCHAR2(1 CHAR)` |
 
+#### PRODUCTS
+
+| Column | Data Type |
+|---|---|
+| PRODUCT_ID | `NUMBER` |
+| CLIENT_ID | `NUMBER(10,0)` |
+| CLIENT_CATEGORY_ID | `NUMBER(10,0)` |
+| PRODUCT_NAME | `VARCHAR2(50 CHAR)` |
+| PRODUCT_DESCRIPTION | `VARCHAR2(2000 CHAR)` |
+| PRODUCT_AVAIL | `VARCHAR2(1 CHAR)` |
+| LIST_PRICE | `NUMBER(8,2)` |
+| MIMETYPE | `VARCHAR2(255 CHAR)` |
+| FILENAME | `VARCHAR2(400 CHAR)` |
+| IMAGE_LAST_UPDATE | `TIMESTAMP(6) WITH LOCAL TIME ZONE` |
+| TAGS | `VARCHAR2(4000 CHAR)` |
+| UPC_CODE | `VARCHAR2(15 CHAR)` |
+| NET_WT | `NUMBER(5,2)` |
+| INVOICE_DESC | `VARCHAR2(100 CHAR)` |
+| CREATE_DATE | `DATE` |
+| CREATED_BY | `VARCHAR2(50 CHAR)` |
+| UPDATE_DATE | `DATE` |
+| UPDATED_BY | `VARCHAR2(50 CHAR)` |
+| PRODUCT_PREFIX | `VARCHAR2(10 CHAR)` |
+| QTY_ON_HAND | `NUMBER(10,0)` |
+| COMMISSIONABLE_IND | `VARCHAR2(1 CHAR)` |
+| MULTIPLIER | `NUMBER(3,0)` |
+| NUMERIC_PRODUCT | `NUMBER(10,0)` |
+| ACTIVE_IND | `VARCHAR2(1 CHAR)` |
+| ADD_TO_INVENTORY | `NUMBER(10,0)` |
+| DISCOUNT_ITEM | `VARCHAR2(1 CHAR)` |
+| DISCOUNT_PCT | `NUMBER(5,2)` |
+| PRODUCT_LINE_ID | `NUMBER(10,0)` |
+| COST_PER_MULT | `NUMBER(8,2)` |
+| SKU | `VARCHAR2(30 CHAR)` |
+| SH_BARCODE | `VARCHAR2(15 CHAR)` |
+| SH_BIN | `VARCHAR2(20 CHAR)` |
+| SH_BRAND | `VARCHAR2(20 CHAR)` |
+| SH_CUSTOMS_DESC | `VARCHAR2(100 CHAR)` |
+| SH_CUSTOMS_VALUE | `VARCHAR2(10 CHAR)` |
+| SH_HEIGHT | `VARCHAR2(10 CHAR)` |
+| SH_LENGTH | `VARCHAR2(10 CHAR)` |
+| SH_NEW_QUANTITY | `NUMBER(5,0)` |
+| SH_PRODUCT_ID | `NUMBER(20,0)` |
+| SH_QUANTITY | `NUMBER(5,0)` |
+| SH_TARIFF_CODE | `VARCHAR2(15 CHAR)` |
+| SH_WAREHOUSE | `VARCHAR2(50 CHAR)` |
+| SH_WEIGHT | `VARCHAR2(10 CHAR)` |
+| SH_WIDTH | `VARCHAR2(10 CHAR)` |
+| SH_PRICE | `NUMBER(8,2)` |
+| SH_WH_ID | `VARCHAR2(30 CHAR)` |
+| HARMONIZATION_CODE | `NUMBER(20,0)` |
+| OLD_QTY_ON_HAND | `NUMBER(10,0)` |
+
+#### PRODUCT_ITEMS
+
+| Column | Data Type |
+|---|---|
+| PRODUCT_ITEM_ID | `NUMBER(10,0)` |
+| CLIENT_ID | `NUMBER(10,0)` |
+| PARENT_PRODUCT_ID | `NUMBER(10,0)` |
+| PRODUCT_ID | `NUMBER(10,0)` |
+| QUANTITY | `NUMBER(5,0)` |
+| CREATE_DATE | `DATE` |
+| CREATED_BY | `VARCHAR2(50 CHAR)` |
+| UPDATE_DATE | `DATE` |
+| UPDATED_BY | `VARCHAR2(50 CHAR)` |
+| PRODUCT_NAME | `VARCHAR2(50 CHAR)` |
+
+#### PRODUCT_MATERIALS
+
+| Column | Data Type |
+|---|---|
+| PRODUCT_MATERIAL_ID | `NUMBER` |
+| CLIENT_ID | `NUMBER(10,0)` |
+| PRODUCT_ID | `NUMBER` |
+| MATERIAL_ID | `NUMBER` |
+| UOM_ID | `NUMBER` |
+| QUANTITY | `NUMBER(10,2)` |
+| CREATE_DATE | `DATE` |
+| CREATED_BY | `VARCHAR2(50 CHAR)` |
+| UPDATE_DATE | `DATE` |
+| UPDATED_BY | `VARCHAR2(50 CHAR)` |
+
 ### Primary Keys
 
 | Table | Constraint | Column |
@@ -252,12 +335,14 @@ The following constraints were verified directly against the FBDEV development s
 | ORDERS | ORDER_PK | ORDER_ID |
 | ORDER_ITEMS | ORDER_ITEMS_PK | ORDER_ITEM_ID |
 | PRODUCTS | PRODUCTS_PK | PRODUCT_ID |
+| PRODUCT_ITEMS | PRODUCT_ITEMS_PK | PRODUCT_ITEM_ID |
+| PRODUCT_MATERIALS | PRODUCT_MATERIAL_PK | PRODUCT_MATERIAL_ID |
 | SALES_REPS | SALES_REPS_PK | SALES_REP_ID |
 | SALES_REP_GROUP | SALES_REP_GROUP_PK | SALES_REP_GROUP_ID |
 
 ### Foreign Keys
 
-Inbound references are listed under the child table that owns the foreign-key constraint, not the referenced table. `CUSTOMER_CONTACT` owns its references to `CLIENTS` and `CUSTOMERS`; `COMM_PAYMENTS` and `SRG_CONTACTS` own their references to `SALES_REP_GROUP`.
+Inbound references are listed under the child table that owns the foreign-key constraint, not the referenced table. `CUSTOMER_CONTACT` owns its references to `CLIENTS` and `CUSTOMERS`; `PRODUCT_ITEMS`, `PRODUCT_MATERIALS`, and `MANUF_PRODUCTS` own their references to `PRODUCTS`; `COMM_PAYMENTS` and `SRG_CONTACTS` own their references to `SALES_REP_GROUP`.
 
 | Child Table | Constraint | Foreign Key | Referenced Table | Referenced Column |
 |---|---|---|---|---|
@@ -275,11 +360,22 @@ Inbound references are listed under the child table that owns the foreign-key co
 | ORDER_ITEMS | OI_CLIENT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
 | ORDER_ITEMS | ORDER_ITEMS_FK | ORDER_ID | ORDERS | ORDER_ID |
 | ORDER_ITEMS | ORDER_ITEMS_PRODUCT_FK | PRODUCT_ID | PRODUCTS | PRODUCT_ID |
+| PRODUCTS | CLIENT_PRODUCT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
+| PRODUCTS | PRODUCT_CATEGORY_FK | CLIENT_CATEGORY_ID | CLIENT_CATEGORIES | CLIENT_CATEGORY_ID |
+| PRODUCTS | PRODUCT_LINE_FK | PRODUCT_LINE_ID | PRODUCT_LINE | PRODUCT_LINE_ID |
+| PRODUCT_ITEMS | PROD_ITEM_CLIENT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
+| PRODUCT_ITEMS | PARENT_PRODUCT_FK | PARENT_PRODUCT_ID | PRODUCTS | PRODUCT_ID |
+| PRODUCT_ITEMS | PRODUCT_ITEM_FK | PRODUCT_ID | PRODUCTS | PRODUCT_ID |
+| PRODUCT_MATERIALS | PM_CLIENT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
+| PRODUCT_MATERIALS | PM_PRODUCT_FK | PRODUCT_ID | PRODUCTS | PRODUCT_ID |
+| PRODUCT_MATERIALS | PM_MATERIAL_FK | MATERIAL_ID | MATERIALS | MATERIAL_ID |
+| PRODUCT_MATERIALS | PM_UOM_FK | UOM_ID | UOM | UOM_ID |
 | COMM_PAYMENTS | CP_SALES_REP_FK | SALES_REP_GROUP_ID | SALES_REP_GROUP | SALES_REP_GROUP_ID |
 | SALES_REPS | SREP_CLIENT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
 | SALES_REPS | SREP_GROUP_FK | SALES_REP_GROUP_ID | SALES_REP_GROUP | SALES_REP_GROUP_ID |
 | SALES_REP_GROUP | SALES_REP_CLIENT_FK | CLIENT_ID | CLIENTS | CLIENT_ID |
 | SRG_CONTACTS | SRG_CONTACTS_FK | SALES_REP_GROUP_ID | SALES_REP_GROUP | SALES_REP_GROUP_ID |
+| MANUF_PRODUCTS | PRODUCTS_FK | PRODUCT_ID | PRODUCTS | PRODUCT_ID |
 
 `CLIENT_ID` foreign keys reference `CLIENTS`, but do not enforce matching tenant ownership across related business rows. Tenant isolation is handled by the application's VPD and security context.
 
