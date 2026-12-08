@@ -86,6 +86,8 @@ Inventory and supply-chain operations are implemented in database packages, incl
 
 Do not change inventory calculations, material consumption, or unit conversions without examining the relevant implementation.
 
+The agreed Page 60 inventory update design, pending implementation, is documented in [INVENTORY_DESIGN.md](./INVENTORY_DESIGN.md).
+
 ## 9. External Integrations
 
 ### Syncware
